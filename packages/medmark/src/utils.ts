@@ -25,6 +25,7 @@
 import fs from 'fs-extra';
 import {basename, join, resolve} from 'path';
 import YAML from 'json-to-pretty-yaml';
+import type {CheerioAPI} from 'cheerio';
 import {MediumApolloState, MediumPostMetadata} from './models/medium';
 import {MedmarkFrontMatter, MedmarkFrontMatterAuthor} from './models/medmark/front-matter';
 
@@ -48,6 +49,45 @@ export const getTags = (apolloState: MediumApolloState): string[] => {
   Object.keys(apolloState).forEach((key: string) => {
     if (key.startsWith('Tag:')) {
       tags.push(key.split(':')[1]);
+    }
+  });
+
+  return tags;
+};
+
+/**
+ * Read tags from the export file itself.
+ *
+ * Every post in a Medium export ends with a footer listing its tags:
+ *
+ * ```html
+ * <footer><p class="p-tags">Tagged in
+ *   <a href="https://medium.com/tag/wso2-identity-server" class="p-tag">Wso2 Identity Server</a>, ...
+ * </p></footer>
+ * ```
+ *
+ * This is the reliable source — it is local, and it is in every export —
+ * whereas {@link getTags} depends on the live post page still embedding
+ * `window.__APOLLO_STATE__`, which it frequently no longer does.
+ *
+ * The slug is taken from each link's `/tag/<slug>` rather than its text, so a
+ * post gets tags in the same form whichever of the two sources supplied them.
+ * The visible label is used only when a link carries no recognisable slug.
+ *
+ * @param $cheerio - The loaded export HTML of a single post.
+ * @returns The post's tags, in the order Medium lists them. Empty when the
+ * export has no tag footer, e.g. for an unpublished draft.
+ */
+export const getTagsFromExport = ($cheerio: CheerioAPI): string[] => {
+  const tags: string[] = [];
+
+  $cheerio('footer .p-tags a.p-tag').each((_: number, element: any) => {
+    const href: string = $cheerio(element).attr('href') ?? '';
+    const slug: string | undefined = href.match(/\/tag\/([^/?#]+)/)?.[1];
+    const tag: string = slug ? decodeURIComponent(slug) : $cheerio(element).text().trim();
+
+    if (tag && !tags.includes(tag)) {
+      tags.push(tag);
     }
   });
 

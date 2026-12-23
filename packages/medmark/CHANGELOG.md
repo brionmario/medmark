@@ -1,5 +1,17 @@
 # medmark
 
+## 0.4.2
+
+### Patch Changes
+
+- [#38](https://github.com/brionmario/medmark/pull/38)
+  [`a1fceb54bf8cc5e69cd9f71356298939be1a3743`](https://github.com/brionmario/medmark/commit/a1fceb54bf8cc5e69cd9f71356298939be1a3743)
+  Thanks [@brionmario](https://github.com/brionmario)! - Read tags from the export's own footer when the live post page
+  does not supply them. Tags were only ever taken from the `window.__APOLLO_STATE__` embedded in the scraped Medium
+  page, which Medium frequently no longer serves, so posts were landing with no tags at all. Every published post in an
+  export lists its tags in a `<p class="p-tags">` footer; medmark now falls back to that, using the same slug form as
+  before.
+
 ## 0.4.1
 
 ### Patch Changes

@@ -41,7 +41,7 @@ import {
 } from './models/medmark/registry';
 import debug from './debug';
 import embedTweets from './twitter';
-import {convertToSlug, writePostToFile, getAuthors, getTags} from './utils';
+import {convertToSlug, writePostToFile, getAuthors, getTags, getTagsFromExport} from './utils';
 import MedmarkException from './exceptions/medmark-exception';
 import MedmarkSilentException from './exceptions/medmark-silent-exception';
 import {inlineGists} from './github';
@@ -351,6 +351,13 @@ async function gatherPostData(
       }
     }
   });
+
+  // The scraped page is a best-effort source: when Medium no longer embeds
+  // its Apollo state, or the request is blocked, the post would land with no
+  // tags at all. The export carries them in its own footer, so fall back to it.
+  if (tags.length === 0) {
+    tags = getTagsFromExport($cheerio);
+  }
 
   const title: string = $cheerio('h1').text();
 
